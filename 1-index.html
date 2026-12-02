@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Split-Bill | Amer Karim</title>
+<style>
+:root{--bg:#f5f7fb;--c:#fff;--p:#4f46e5;--t:#1f2937;--m:#6b7280;--g:#16a34a;--r:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial;background:var(--bg);color:var(--t)}
+header{padding:14px 22px;background:var(--p);color:#fff;font-weight:700;display:flex;justify-content:space-between}
+main{max-width:980px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:var(--c);border-radius:14px;padding:16px;box-shadow:0 2px 8px #0001}
+h2{margin:0 0 10px;font-size:17px}input,select,button{font:inherit;padding:9px;border:1px solid #d1d5db;border-radius:8px;width:100%;margin:4px 0}
+button{background:var(--p);color:#fff;border:0;cursor:pointer;font-weight:600}button.s{background:#e5e7eb;color:var(--t);width:auto;padding:4px 10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}
+.chips span{display:inline-block;background:#eef2ff;color:var(--p);border-radius:20px;padding:4px 10px;margin:3px;font-size:14px}
+.pos{color:var(--g);font-weight:700}.neg{color:var(--r);font-weight:700}.m{color:var(--m);font-size:13px}
+.checks label{display:inline-block;margin:3px 8px 3px 0;font-size:14px}.checks input{width:auto;margin:0 4px}
+</style></head><body>
+<header><span>Amer Karim</span><span>Split-Bill</span></header>
+<main>
+<div class="card"><h2>1. People</h2><div style="display:flex;gap:6px"><input id="pn" placeholder="Name"><button class="s" style="background:var(--p);color:#fff" onclick="addP()">Add</button></div><div class="chips" id="people"></div>
+<h2 style="margin-top:14px">2. Add expense</h2>
+<input id="desc" placeholder="What for? (dinner, taxi...)"><input id="amt" type="number" step="0.01" placeholder="Amount">
+<select id="payer"></select><div class="m">Split between:</div><div class="checks" id="who"></div>
+<button onclick="addE()">Add expense</button><div class="m" id="err" style="color:var(--r)"></div></div>
+<div class="card"><h2>Expenses</h2><div id="exps"></div>
+<h2 style="margin-top:14px">Balances</h2><div id="bal"></div>
+<h2 style="margin-top:14px">Who pays whom</h2><div id="settle"></div>
+<button class="s" style="margin-top:12px" onclick="if(confirm('Clear everything?')){S={p:[],e:[]};save()}">Reset</button></div>
+</main>
+<script>
+let S=JSON.parse(localStorage.getItem('splitbill')||'{"p":[],"e":[]}');
+const $=i=>document.getElementById(i),f=n=>n.toFixed(2);
+function save(){localStorage.setItem('splitbill',JSON.stringify(S));render()}
+function addP(){const n=$('pn').value.trim();if(n&&!S.p.includes(n)){S.p.push(n);$('pn').value='';save()}}
+function addE(){const a=parseFloat($('amt').value),w=[...document.querySelectorAll('#who input:checked')].map(x=>x.value);
+ if(!(a>0)||!w.length||!$('payer').value){$('err').textContent='Enter an amount, a payer and at least one person.';return}
+ $('err').textContent='';S.e.push({d:$('desc').value||'Expense',a,payer:$('payer').value,w});$('amt').value='';$('desc').value='';save()}
+function bal(){const b={};S.p.forEach(p=>b[p]=0);S.e.forEach(e=>{b[e.payer]+=e.a;e.w.forEach(x=>b[x]-=e.a/e.w.length)});return b}
+function render(){
+ $('people').innerHTML=S.p.map(p=>`<span>${p} <a href="#" onclick="rm('${p}');return false">×</a></span>`).join('')||'<span class="m">No one yet</span>';
+ $('payer').innerHTML=S.p.map(p=>`<option>${p}</option>`).join('');
+ $('who').innerHTML=S.p.map(p=>`<label><input type="checkbox" value="${p}" checked>${p}</label>`).join('');
+ $('exps').innerHTML=S.e.map((e,i)=>`<div class="row"><div>${e.d}<div class="m">${e.payer} paid, split ${e.w.length}</div></div><div>${f(e.a)} <button class="s" onclick="S.e.splice(${i},1);save()">x</button></div></div>`).join('')||'<div class="m">Nothing yet</div>';
+ const b=bal();$('bal').innerHTML=S.p.map(p=>`<div class="row"><span>${p}</span><span class="${b[p]>=0.005?'pos':b[p]<=-0.005?'neg':''}">${b[p]>=0?'+':''}${f(b[p])}</span></div>`).join('');
+ const cr=[],de=[];S.p.forEach(p=>{if(b[p]>0.005)cr.push([p,b[p]]);else if(b[p]<-0.005)de.push([p,-b[p]])});
+ cr.sort((x,y)=>y[1]-x[1]);de.sort((x,y)=>y[1]-x[1]);const out=[];let i=0,j=0;
+ while(i<cr.length&&j<de.length){const m=Math.min(cr[i][1],de[j][1]);out.push(`<div class="row"><span>${de[j][0]} pays ${cr[i][0]}</span><b>${f(m)}</b></div>`);cr[i][1]-=m;de[j][1]-=m;if(cr[i][1]<0.005)i++;if(de[j][1]<0.005)j++}
+ $('settle').innerHTML=out.join('')||'<div class="m">All settled</div>'}
+function rm(p){S.p=S.p.filter(x=>x!==p);S.e=S.e.filter(e=>e.payer!==p&&!e.w.includes(p));save()}
+render();
+</script></body></html>
