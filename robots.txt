@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://split-bill.vercel.app/sitemap.xml
+Sitemap: https://split-bill-eosin.vercel.app/sitemap.xml
